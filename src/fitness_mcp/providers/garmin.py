@@ -237,6 +237,49 @@ class GarminProvider(Provider):
     async def fetch_activity_workouts(self, activity_id: str) -> dict:
         return await self._call("get_activity_workouts", activity_id) or {}
 
+    # ---- raw passthrough endpoints (no caching) -----------------------------
+
+    async def fetch_activity_fit(self, activity_id: str) -> bytes:
+        return await self._call("download_activity", activity_id) or b""
+
+    async def fetch_activity_types(self) -> list[dict]:
+        raw = await self._call("get_activity_types")
+        return _as_list(raw)
+
+    async def fetch_food_log(self, day: date) -> dict:
+        return await self._call("get_daily_food_logs", day) or {}
+
+    async def fetch_hr_detail(self, day: date) -> dict:
+        return await self._call("get_daily_heart_rate", day) or {}
+
+    async def fetch_sleep_night_detail(self, day: date) -> dict:
+        return await self._call("get_daily_sleep", day) or {}
+
+    async def fetch_spo2(self, day: date) -> dict:
+        return await self._call("get_daily_spo2", day) or {}
+
+    async def fetch_steps_series(self, start: date, end: date) -> list[dict]:
+        # 30-day cap on this endpoint too.
+        return await self._call_chunked("get_daily_steps", start, end)
+
+    async def fetch_weight_goals(self, start: date, end: date) -> list[dict]:
+        return await self._call_chunked("get_effective_weight_goals", start, end)
+
+    async def fetch_hr_zones(self) -> dict:
+        return await self._call("get_heart_rate_zones") or {}
+
+    async def fetch_menstrual_cycle_day(self, day: date, today: date) -> dict:
+        return await self._call("get_menstrual_cycle_day_view", day, today) or {}
+
+    async def fetch_menstrual_cycle_summary(self, day: date) -> dict:
+        return await self._call("get_menstrual_cycle_summary", day) or {}
+
+    async def fetch_user_profile(self) -> dict:
+        return await self._call("get_user_profile_settings") or {}
+
+    async def fetch_wellness_activities(self, start: date, end: date) -> list[dict]:
+        return await self._call_chunked("get_wellness_activity_summaries", start, end)
+
     async def fetch_fitness_age(self, day: date) -> MetricPoint | None:
         raw = await self._call("get_fitness_age", day)
         if not isinstance(raw, dict):

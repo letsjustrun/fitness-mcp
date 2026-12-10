@@ -78,6 +78,50 @@ class Provider(ABC):
     async def fetch_fitness_age(self, day: date) -> MetricPoint | None:
         return None
 
+    # ---- raw passthrough endpoints (no caching) -----------------------------
+    # Each returns Garmin's native JSON (or bytes for fetch_activity_fit) so
+    # the model can reason about the full detail; defaults are no-ops so
+    # providers that don't support a given endpoint don't have to override.
+
+    async def fetch_activity_fit(self, activity_id: str) -> bytes:
+        return b""
+
+    async def fetch_activity_types(self) -> list[dict]:
+        return []
+
+    async def fetch_food_log(self, day: date) -> dict:
+        return {}
+
+    async def fetch_hr_detail(self, day: date) -> dict:
+        return {}
+
+    async def fetch_sleep_night_detail(self, day: date) -> dict:
+        return {}
+
+    async def fetch_spo2(self, day: date) -> dict:
+        return {}
+
+    async def fetch_steps_series(self, start: date, end: date) -> list[dict]:
+        return []
+
+    async def fetch_weight_goals(self, start: date, end: date) -> list[dict]:
+        return []
+
+    async def fetch_hr_zones(self) -> dict:
+        return {}
+
+    async def fetch_menstrual_cycle_day(self, day: date, today: date) -> dict:
+        return {}
+
+    async def fetch_menstrual_cycle_summary(self, day: date) -> dict:
+        return {}
+
+    async def fetch_user_profile(self) -> dict:
+        return {}
+
+    async def fetch_wellness_activities(self, start: date, end: date) -> list[dict]:
+        return []
+
     async def close(self) -> None:
         """Release upstream resources. Default no-op."""
         return

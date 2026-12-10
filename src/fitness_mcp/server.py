@@ -162,6 +162,88 @@ def create_app() -> MCPServer:
         one-line advice hint so the model can explain the number."""
         return await tool_recovery.recovery_signal(day)
 
+    # ---- Garmin Personal API passthroughs ---------------------------------
+
+    @mcp.tool()
+    async def get_activity_fit(activity_id: str) -> dict:
+        """Raw .FIT file for one activity, base64-encoded. Big — only ask when
+        the user explicitly wants to download or re-parse the raw data."""
+        return await tool_singles.activity_fit(activity_id)
+
+    @mcp.tool()
+    async def get_activity_types() -> dict:
+        """List every Garmin sport type key (running, cycling_road, swimming_pool_swim …).
+        Useful for validating the `sport` argument of get_activities."""
+        return await tool_singles.activity_types()
+
+    @mcp.tool()
+    async def get_food_log(day: str) -> dict:
+        """Nutrition log for one date (YYYY-MM-DD) — meals, calories,
+        macros — if the user entered them in Garmin Connect."""
+        return await tool_singles.food_log(day)
+
+    @mcp.tool()
+    async def get_hr_detail(day: str) -> dict:
+        """Intra-day heart-rate curve for one date (YYYY-MM-DD) — per-minute
+        samples, not just the daily min/max. Use for 'what was my HR during
+        the meeting at 10 am?' questions."""
+        return await tool_singles.hr_detail(day)
+
+    @mcp.tool()
+    async def get_sleep_night_detail(day: str) -> dict:
+        """Detailed sleep for one night (YYYY-MM-DD): stage transitions,
+        respiration samples, HRV, sleep score components. Prefer `get_sleep`
+        for simple range summaries."""
+        return await tool_singles.sleep_night_detail(day)
+
+    @mcp.tool()
+    async def get_spo2(day: str) -> dict:
+        """Blood-oxygen (SpO2) samples for one date (YYYY-MM-DD) if the
+        device recorded them overnight."""
+        return await tool_singles.spo2(day)
+
+    @mcp.tool()
+    async def get_steps_series(start: str, end: str) -> dict:
+        """Steps per day across [start, end] (YYYY-MM-DD, inclusive).
+        Lighter-weight than get_daily_summary when steps are all you need."""
+        return await tool_singles.steps_series(start, end)
+
+    @mcp.tool()
+    async def get_weight_goals(start: str, end: str) -> dict:
+        """Weight goals in effect per day over [start, end]. Combine with
+        get_weight to track progress vs plan."""
+        return await tool_singles.weight_goals(start, end)
+
+    @mcp.tool()
+    async def get_hr_zones() -> dict:
+        """The user's configured heart-rate zones (Z1-Z5 lower/upper bounds).
+        Needed to label hr_z1..hr_z5 seconds returned by get_activities."""
+        return await tool_singles.hr_zones()
+
+    @mcp.tool()
+    async def get_menstrual_cycle_day(day: str) -> dict:
+        """Menstrual-cycle detail for one date (YYYY-MM-DD) if the user
+        tracks it in Garmin Connect."""
+        return await tool_singles.menstrual_cycle_day(day)
+
+    @mcp.tool()
+    async def get_menstrual_cycle_summary(day: str) -> dict:
+        """Menstrual-cycle summary for the cycle containing `day`."""
+        return await tool_singles.menstrual_cycle_summary(day)
+
+    @mcp.tool()
+    async def get_user_profile() -> dict:
+        """User profile from Garmin Connect: weight, height, activity class,
+        resting-HR baseline, goals. Small payload — safe to call per chat."""
+        return await tool_singles.user_profile()
+
+    @mcp.tool()
+    async def get_wellness_activities(start: str, end: str) -> dict:
+        """Passive, auto-detected activities (walks, light jogs, etc.) in
+        [start, end] that may not have been explicitly recorded. Complements
+        the explicit workouts returned by get_activities."""
+        return await tool_singles.wellness_activities(start, end)
+
     return mcp
 
 

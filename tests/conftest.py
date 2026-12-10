@@ -164,6 +164,44 @@ class FakeProvider(Provider):
     async def fetch_fitness_age(self, day):
         return MetricPoint(source=self.name, day=day, metric="fitness_age", value=35.0)
 
+    async def fetch_activity_fit(self, activity_id):
+        return b"fake fit bytes"
+
+    async def fetch_activity_types(self):
+        return [{"typeKey": "running"}, {"typeKey": "cycling_road"}]
+
+    async def fetch_food_log(self, day):
+        return {"calendarDate": day.isoformat(), "calories": 1800}
+
+    async def fetch_hr_detail(self, day):
+        return {"calendarDate": day.isoformat(), "hrValues": []}
+
+    async def fetch_sleep_night_detail(self, day):
+        return {"calendarDate": day.isoformat(), "sleepStages": []}
+
+    async def fetch_spo2(self, day):
+        return {"calendarDate": day.isoformat(), "spo2Values": []}
+
+    async def fetch_steps_series(self, start, end):
+        out = []
+        cur = start
+        while cur <= end:
+            out.append({"calendarDate": cur.isoformat(), "steps": 8000})
+            cur += timedelta(days=1)
+        return out
+
+    async def fetch_weight_goals(self, start, end):
+        return [{"calendarDate": start.isoformat(), "weightKg": 72}]
+
+    async def fetch_hr_zones(self):
+        return {"zones": [{"zone": 1, "low": 95, "high": 125}]}
+
+    async def fetch_user_profile(self):
+        return {"heightCm": 178, "weightKg": 72}
+
+    async def fetch_wellness_activities(self, start, end):
+        return []
+
 
 @pytest.fixture
 def tmp_db(tmp_path, monkeypatch):
