@@ -25,8 +25,16 @@ def clamp_range(start: date, end: date, max_days: int) -> tuple[date, date, bool
 
 
 def error_payload(err: Exception) -> dict:
-    """Shape errors so the model gets a readable message, not a stack trace."""
+    """Shape errors so the model gets a readable message, not a stack trace.
+
+    Known FitnessMcpError subclasses (ProviderAuthError, ProviderFetchError,
+    ValidationError, …) are logged at WARNING so an operator reading the
+    service log can still see what happened. Unknown errors are logged at
+    ERROR with the full stack trace.
+    """
     if isinstance(err, FitnessMcpError):
+        log.warning("tool error returned to client: %s: %s",
+                    err.__class__.__name__, err)
         return {"error": {"type": err.__class__.__name__, "message": str(err)}}
     log.exception("Unexpected error in tool")
     return {"error": {"type": "InternalError",
