@@ -87,6 +87,9 @@ class GarminKeyMiddleware:
 
 
 async def _healthz(_request: Request) -> Response:
+    # Visible in the Render logs tab so uptime-pinger traffic is observable
+    # without turning on the full uvicorn access log.
+    log.info("healthz ping")
     return JSONResponse({"status": "ok"})
 
 
