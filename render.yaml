@@ -10,7 +10,11 @@ services:
     name: fitness-mcp
     runtime: docker        # Dockerfile at repo root owns the build.
     plan: free
-    region: oregon          # us-west; change if you prefer another region.
+    region: singapore       # APAC. Garmin's Personal API token endpoint
+                            # returned 500 from Oregon egress for an Indian
+                            # account because the US backend doesn't route
+                            # to APAC user data. Singapore reaches APAC
+                            # Garmin correctly.
 
     # Render pings this to decide the service is up. Must be public (we
     # expose /healthz with no auth on purpose).
