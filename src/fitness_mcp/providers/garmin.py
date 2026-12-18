@@ -67,6 +67,19 @@ class GarminProvider(Provider):
         self._api_key = api_key
         self._timeout = http_timeout
         self._session = requests.Session()
+        # Browser-shaped User-Agent. Default `python-requests/x.y.z` has
+        # been observed to get 500 from Garmin's token endpoint when the
+        # request originates from a cloud datacenter IP; the same IP with
+        # a browser-shaped UA (or curl) passes through fine. Low-risk
+        # change to mimic a normal HTTP client.
+        self._session.headers.update({
+            "User-Agent": (
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) "
+                "AppleWebKit/605.1.15 (KHTML, like Gecko) "
+                "Version/17.0 Safari/605.1.15"
+            ),
+            "Accept": "*/*",
+        })
         if ca_bundle:
             self._session.verify = ca_bundle
         auth_kwargs: dict[str, object] = {
@@ -481,13 +494,26 @@ class GarminProvider(Provider):
     @staticmethod
     def _translate_auth(e: HttpError) -> ProviderAuthError:
         status = _http_status(e)
+        # Try to surface Garmin's response body so we can see WHY a 5xx came
+        # back — the default repr just gives "HTTP 500" with no explanation.
+        body_hint = ""
+        for attr in ("body", "text", "response", "message"):
+            val = getattr(e, attr, None)
+            if hasattr(val, "text"):
+                val = val.text
+            if val and isinstance(val, str):
+                body_hint = val[:400]
+                break
         if status in (401, 403):
             return ProviderAuthError(
                 "Garmin rejected the Personal API key. Create a new key in "
                 "Garmin Connect (Settings > Account > Personal API Token) and "
                 "update .env."
             )
-        return ProviderAuthError(f"Garmin token exchange failed ({status}): {e}")
+        return ProviderAuthError(
+            f"Garmin token exchange failed ({status}): {e} "
+            f"body={body_hint!r}"
+        )
 
     @staticmethod
     def _translate_fetch(fn_name: str, e: HttpError) -> ProviderFetchError:
