@@ -82,6 +82,26 @@ class GarminProvider(Provider):
         })
         if ca_bundle:
             self._session.verify = ca_bundle
+
+        # Diagnostic: log the response status + headers of every Garmin call
+        # so we can see which intermediary (Cloudflare, Garmin WAF, nginx) is
+        # returning 500. Mounted as a response hook on the session.
+        def _log_response(resp, *args, **kwargs):
+            if "connectapi.garmin.com" in resp.url:
+                hdr_snapshot = {
+                    k: resp.headers.get(k) for k in (
+                        "server", "x-amzn-requestid", "x-amz-cf-id",
+                        "cf-ray", "cf-cache-status",
+                        "x-garmin-request-id", "x-request-id",
+                        "via", "x-cache", "content-length", "content-type",
+                        "x-ratelimit-remaining", "retry-after",
+                    ) if resp.headers.get(k)
+                }
+                log.info("garmin resp %s %s headers=%s body=%r",
+                         resp.status_code, resp.url, hdr_snapshot,
+                         (resp.text or "")[:400])
+            return resp
+        self._session.hooks["response"].append(_log_response)
         auth_kwargs: dict[str, object] = {
             "timeout": http_timeout,
             "session": self._session,
